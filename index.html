@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moonshadow Milk</title>
+<meta name="theme-color" content="#2f6b4f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Milk">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root { --bg: #f3f5f2; --fg: #1d2420; --muted: #5f6b64; --accent: #2f6b4f; --panel: #ffffff; --line: #dde3de; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121614; --fg: #e8ede9; --muted: #9aa69f; --accent: #7cc49d; --panel: #1b201d; --line: #2c332f; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+  .cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center; background: var(--bg); transition: opacity .25s; }
+  .cover.gone { opacity: 0; pointer-events: none; }
+  .cover img { width: 84px; height: 84px; border-radius: 20px; }
+  .cover h1 { margin: 0; font-size: 20px; }
+  .cover p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; max-width: 300px; }
+  .cover button { font: inherit; font-size: 15px; border: 0; border-radius: 999px; padding: 10px 20px;
+    background: var(--accent); color: var(--panel); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<!-- The milk numbers and charts come live from the Moonshadow Milk Google Apps Script,
+     so any change made there shows up here too, with nothing to reinstall. -->
+<iframe id="app" title="Moonshadow Milk" allow="clipboard-write"></iframe>
+
+<div class="cover" id="cover">
+  <img src="icon-192.png" alt="">
+  <h1>Moonshadow Milk</h1>
+  <p id="msg">Loading the latest numbers…</p>
+  <button type="button" id="retry" hidden>Try again</button>
+</div>
+
+<script>
+  // The app's published Google link (the one ending in /exec).
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbwl0llU6qrwFd0z4zZJxOHv7BxocvDv794ukubVWetUeZ7GEhEwrDa6jzJygMC2oB0u/exec';
+
+  var frame = document.getElementById('app');
+  var cover = document.getElementById('cover');
+  var msg = document.getElementById('msg');
+  var retry = document.getElementById('retry');
+  var timer = null;
+
+  function offline() {
+    cover.classList.remove('gone');
+    msg.textContent = 'No internet connection. The milk numbers will load as soon as the phone is back online.';
+    retry.hidden = false;
+  }
+  function open() {
+    if (!navigator.onLine) { offline(); return; }
+    cover.classList.remove('gone');
+    msg.textContent = 'Loading the latest numbers…';
+    retry.hidden = true;
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      msg.textContent = 'This is taking a while. Check the connection, or try again.';
+      retry.hidden = false;
+    }, 20000);
+    frame.src = APP_URL + (location.hash || '');
+  }
+  frame.addEventListener('load', function () {
+    if (!frame.src) return;
+    clearTimeout(timer);
+    cover.classList.add('gone');
+  });
+  retry.addEventListener('click', open);
+  window.addEventListener('online', open);
+  window.addEventListener('offline', offline);
+
+  open();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
